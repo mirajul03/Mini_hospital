@@ -149,6 +149,33 @@ STATICFILES_DIRS = [
     os.path.join(BASE_DIR,'static')
 ]
 
+
+def _env_bool(name, default="false"):
+    return os.getenv(name, default).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _env_int(name, default):
+    try:
+        return int(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+# Appointment slot + integration settings
+APPOINTMENT_SLOT_MINUTES = _env_int("APPOINTMENT_SLOT_MINUTES", 30)
+APPOINTMENT_TIMEZONE = os.getenv("APPOINTMENT_TIMEZONE", TIME_ZONE)
+
+# Google Calendar integration
+GOOGLE_CALENDAR_ENABLED = _env_bool("GOOGLE_CALENDAR_ENABLED", "false")
+GOOGLE_SERVICE_ACCOUNT_FILE = os.getenv("GOOGLE_SERVICE_ACCOUNT_FILE", "")
+GOOGLE_CALENDAR_ID = os.getenv("GOOGLE_CALENDAR_ID", "")
+
+# Serverless email integration (Resend)
+SERVERLESS_EMAIL_ENABLED = _env_bool("SERVERLESS_EMAIL_ENABLED", "false")
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
+RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "")
+RESEND_REPLY_TO = os.getenv("RESEND_REPLY_TO", "")
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
 

@@ -4,6 +4,11 @@ from dasapp.models import DoctorReg,Specialization,CustomUser,Appointment,AddPat
 from django.contrib import messages
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from datetime import datetime
+from .booking_integrations import (
+    create_google_calendar_event,
+    has_local_slot_conflict,
+    send_confirmation_emails_serverless,
+)
 
 def DOCSIGNUP(request):
     specialization = Specialization.objects.all()
@@ -251,13 +256,45 @@ def Patient_Appointment_Details_Remark(request):
         patient_id = request.POST.get('pat_id')
         remark = request.POST['remark']
         status = request.POST['status']
-        patientaptdet = Appointment.objects.get(id=patient_id)
+        try:
+            patientaptdet = Appointment.objects.get(id=patient_id)
+        except Appointment.DoesNotExist:
+            messages.error(request, "Appointment not found.")
+            return redirect('view_appointment')
+
+        old_status = patientaptdet.status
+
+        if status == 'Approved':
+            if has_local_slot_conflict(
+                patientaptdet.doctor_id_id,
+                patientaptdet.date_of_appointment,
+                patientaptdet.time_of_appointment,
+                exclude_appointment_id=patientaptdet.id,
+            ):
+                messages.error(
+                    request,
+                    "Another appointment already uses this time slot. Please choose another action.",
+                )
+                return redirect('view_appointment')
+
         patientaptdet.remark = remark
         patientaptdet.status = status
         patientaptdet.save()
-        messages.success(request,"Status Update successfully")
+
+        if status == 'Approved' and old_status != 'Approved':
+            event_ok, event_data = create_google_calendar_event(patientaptdet)
+            email_ok, email_msg = send_confirmation_emails_serverless(
+                patientaptdet,
+                event_link=event_data if event_ok else "",
+            )
+            if not event_ok:
+                messages.warning(request, f"Approved, but Google Calendar sync failed: {event_data}")
+            if not email_ok:
+                messages.warning(request, f"Approved, but email sending failed: {email_msg}")
+
+        messages.success(request, "Status Update successfully")
         return redirect('view_appointment')
-    return render(request,'doc/view_appointment.html',context)
+    return redirect('view_appointment')
 
 def Patient_Approved_Appointment(request):
     doctor_admin = request.user

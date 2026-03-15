@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.utils import timezone
 from datetime import timedelta
 from django.db import IntegrityError, transaction
+from .booking_integrations import has_local_slot_conflict, is_google_slot_available
 
 def USERBASE(request):
     
@@ -158,6 +159,23 @@ def create_appointment(request):
                 # Handle invalid date format error
                 messages.error(request, "Invalid date format")
                 return redirect('patientappointment')  # Redirect back to the appointment page
+
+            # Prevent duplicate slot booking in local DB for the same doctor.
+            if has_local_slot_conflict(doc_instance.id, date_of_appointment, time_of_appointment):
+                messages.error(request, "This time slot is already booked. Please choose another slot.")
+                return redirect('patientappointment')
+
+            # Optional Google Calendar free/busy check (feature-flagged via settings/env).
+            doctor_email = doc_instance.admin.email if doc_instance.admin else ""
+            google_ok, google_msg = is_google_slot_available(
+                doctor_email, date_of_appointment, time_of_appointment
+            )
+            if not google_ok:
+                messages.error(
+                    request,
+                    google_msg or "This slot is not available in Google Calendar. Please choose another.",
+                )
+                return redirect('patientappointment')
 
             # Create a new Appointment instance with the provided data
             Appointment.objects.create(

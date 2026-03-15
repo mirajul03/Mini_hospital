@@ -46,6 +46,7 @@ urlpatterns = [
     path('Admin/RegUsers', adminviews.RegUsersDetails, name='regusers'),
     path('Admin/DeleteRegusers/<str:id>', adminviews.DELETE_REGUSERS, name='delusersdetails'),
     path('Admin/RegUserAppointment/<str:id>', adminviews.Reg_User_Appoinments, name='regusersapp'),
+    path('Admin/TestServerlessEmail', adminviews.TEST_SERVERLESS_EMAIL, name='test_serverless_email'),
 
     path('DoctorBetweenDateReport', adminviews.Doctor_Between_Date_Report, name='doctor_between_date_report'),
 

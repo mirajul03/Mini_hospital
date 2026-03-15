@@ -4,6 +4,7 @@ from dasapp.models import Specialization,DoctorReg,Appointment,Page,AddPatient,M
 from django.contrib import messages
 from datetime import datetime
 from django.shortcuts import render, get_object_or_404
+from .booking_integrations import send_test_email_serverless
 
 @login_required(login_url='/')
 def ADMINHOME(request):
@@ -207,6 +208,20 @@ def Reg_User_Appoinments(request,id):
         'vah':userapptdetails
     }
     return render(request, 'admin/reg_users_appointment.html', context)
+
+
+@login_required(login_url='/')
+def TEST_SERVERLESS_EMAIL(request):
+    if request.user.user_type != '1':
+        messages.error(request, "Only admin can send test emails.")
+        return redirect('admin_home')
+
+    ok, msg = send_test_email_serverless(request.user.email)
+    if ok:
+        messages.success(request, f"Test email sent to {request.user.email}.")
+    else:
+        messages.error(request, f"Test email failed: {msg}")
+    return redirect('admin_home')
 
 
 
